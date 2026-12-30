@@ -56,14 +56,21 @@ async def async_setup_entry(
     sensors.append(DailyEcowattLevel(rte_coordinator, 0, hass))
     sensors.append(HourlyEcowattLevel(rte_coordinator, 0, hass))
 
+    seen = {("days", 0), ("hours", 0)}
     for sensor_config in entry.data[CONF_SENSORS]:
-        if sensor_config[CONF_SENSOR_UNIT] == "days":
+        unit = sensor_config[CONF_SENSOR_UNIT]
+        shift = sensor_config[CONF_SENSOR_SHIFT]
+        if (unit, shift) in seen:
+            continue
+        seen.add((unit, shift))
+
+        if unit == "days":
             klass = DailyEcowattLevel
-        elif sensor_config[CONF_SENSOR_UNIT] == "hours":
+        elif unit == "hours":
             klass = HourlyEcowattLevel
         else:
             raise Exception("Unknown sensor unit type")
-        sensors.append(klass(rte_coordinator, sensor_config[CONF_SENSOR_SHIFT], hass))
+        sensors.append(klass(rte_coordinator, shift, hass))
 
     async_add_entities(sensors)
     while not all(
